@@ -171,6 +171,10 @@ describe("written part (paper.json) API", () => {
 
     const vocab = await request(app).post("/api/evaluate/paper-exam").send({ lesson_id: LESSON, scope: "vocab", answers });
     expect(vocab.body.result).toMatchObject({ total: 1, answered: 1, correct: 1 });
+
+    const language = await request(app).post("/api/evaluate/paper-exam").send({ lesson_id: LESSON, scope: "language", answers });
+    expect(language.body.result).toMatchObject({ scope: "language", total: 2, answered: 2, correct: 1 });
+    expect(language.body.result.items.map((i: { part: string }) => i.part)).toEqual(["vocab", "grammar"]);
   });
 
   it("scores a sitting the JLPT way: scaled per section, and no total for a part-sitting", async () => {
@@ -192,6 +196,11 @@ describe("written part (paper.json) API", () => {
     const vocab = await request(app).post("/api/evaluate/paper-exam").send({ lesson_id: LESSON, scope: "vocab", answers });
     expect(vocab.body.result.score.scales).toHaveLength(1);
     expect(vocab.body.result.score.scales[0]).toMatchObject({ id: "language", partial: true });
+
+    const language = await request(app).post("/api/evaluate/paper-exam").send({ lesson_id: LESSON, scope: "language", answers });
+    expect(language.body.result.score.scales).toEqual([
+      expect.objectContaining({ id: "language", score: 60, max: 60, partial: false }),
+    ]);
   });
 
   it("grades a full sitting (written + listening) with section scores, a total and pass/fail", async () => {

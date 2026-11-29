@@ -42,9 +42,12 @@ type Graded = {
   _choices: number;
 };
 
+const inWrittenScope = (scope: string, part: Part) =>
+  scope === "all" || (scope === "language" ? part === "vocab" || part === "grammar" : part === scope);
+
 function gradeWritten(paper: PaperPackage, scope: string, picked: Map<string, string>): Graded[] {
   return paper.items
-    .filter((i) => scope === "all" || i.part === scope)
+    .filter((i) => inWrittenScope(scope, i.part))
     .sort((a, b) => a.no - b.no)
     .map((i) => {
       const selected = picked.get(i.id) ?? null;
@@ -153,7 +156,7 @@ const PaperItemBody = z.object({
 
 const PaperExamBody = z.object({
   lesson_id: z.string(),
-  scope: z.enum(["all", "vocab", "grammar", "reading"]),
+  scope: z.enum(["all", "language", "vocab", "grammar", "reading"]),
   answers: z
     .array(z.object({ item_id: z.string(), choice_id: z.enum(["1", "2", "3", "4"]) }))
     .max(300),
@@ -225,8 +228,8 @@ export function createEvaluateRouter(
         ...tally(graded),
         items: graded.map(publicItem),
         ...scoreOf(parseLevel(paper.source.level), graded, {
-          vocab: scope === "all" || scope === "vocab",
-          grammar: scope === "all" || scope === "grammar",
+          vocab: scope === "all" || scope === "language" || scope === "vocab",
+          grammar: scope === "all" || scope === "language" || scope === "grammar",
           reading: scope === "all" || scope === "reading",
           listening: false,
         }),
